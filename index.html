@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>astrograph アストログラフ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060a22; --bg2:#0d1440; --navy:#1a2a82; --navy-d:#0f1a58;
+  --silver:#d3dbea; --gold:#ecc25c;
+  --ink:#e9edfa; --muted:#93a0cc; --line:rgba(190,205,255,.18);
+  --panel:rgba(16,24,72,.62);
+  --cell:clamp(40px,12.6vw,62px); --gap:4px;
+  --serif:'Cormorant Garamond','Hiragino Mincho ProN','Yu Mincho',serif;
+  --sans:'Zen Kaku Gothic New','Hiragino Kaku Gothic ProN','Yu Gothic',Meiryo,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(120% 80% at 50% -10%,#18246b 0%,var(--bg2) 38%,var(--bg) 80%) fixed;overflow-x:hidden}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.rings{position:fixed;left:50%;top:38%;width:150vmax;height:150vmax;transform:translate(-50%,-50%);z-index:0;pointer-events:none;opacity:.55}
+main{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:18px 16px 48px}
+[hidden]{display:none!important}
+h1.logo{font-family:var(--serif);font-weight:600;font-size:clamp(44px,13vw,68px);letter-spacing:.02em;margin:.1em 0 0;text-align:center;line-height:1;
+  background:linear-gradient(180deg,#fff 10%,#bcc8ee 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{text-align:center;color:var(--muted);letter-spacing:.5em;font-size:13px;margin:.4em 0 0;padding-left:.5em}
+.glyphs{display:flex;gap:26px;justify-content:center;margin:22px 0 8px}
+.glyphs .mk{width:34px;height:34px}
+.mk{display:inline-block;width:1em;height:1em;vertical-align:middle;overflow:visible}
+.c0{color:var(--silver)} .c1{color:var(--gold)}
+.mk.glow{filter:drop-shadow(0 0 6px currentColor)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.card h2{font-size:15px;margin:0 0 10px;letter-spacing:.08em;color:#c9d3ff;font-weight:700}
+.btn{appearance:none;border:1px solid rgba(200,212,255,.4);background:linear-gradient(180deg,rgba(60,80,190,.55),rgba(30,45,130,.7));color:var(--ink);font:inherit;font-weight:700;
+  padding:13px 18px;border-radius:12px;cursor:pointer;width:100%;font-size:16px;letter-spacing:.05em;transition:transform .12s,border-color .2s,background .2s}
+.btn:hover{border-color:#fff}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:transparent;border-color:var(--line);font-weight:500}
+.btn.sm{width:auto;padding:8px 14px;font-size:14px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.stack{display:grid;gap:10px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px;letter-spacing:.06em}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{flex:1;min-width:84px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;text-align:center;padding:9px 8px;border-radius:10px;border:1px solid var(--line);font-size:14px;cursor:pointer;background:rgba(10,16,60,.5)}
+.seg input:checked+span{border-color:#aebcff;background:rgba(90,110,230,.38);color:#fff;font-weight:700}
+.seg input:focus-visible+span{outline:2px solid #fff}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.7;margin:6px 0 0}
+input.txt{width:100%;font:inherit;font-size:22px;letter-spacing:.3em;text-align:center;text-transform:uppercase;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(8,12,50,.7);color:#fff}
+.code{font-family:var(--serif);font-size:54px;letter-spacing:.2em;text-align:center;font-weight:600;margin:6px 0;padding-left:.2em}
+.link{font-size:12px;color:var(--muted);word-break:break-all;text-align:center}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1}
+.back{background:none;border:0;color:var(--muted);font:inherit;cursor:pointer;padding:6px 0;margin-top:4px}
+.err{color:#ff9d9d;font-size:13px;margin-top:8px;min-height:1em}
+
+/* ---- game ---- */
+.gbar{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-bottom:8px}
+.who{display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.3;min-width:0}
+.who.opp{justify-content:flex-end;text-align:right}
+.badge .mk{display:block}
+.badge{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1.5px solid currentColor;flex:none;font-weight:700;background:rgba(0,0,0,.25)}
+.who small{display:block;color:var(--muted);font-size:11px}
+.turnbox{text-align:center;font-size:12px;color:var(--muted);line-height:1.4}
+.turnbox b{display:block;font-size:14px;color:#fff}
+.who.active .badge{box-shadow:0 0 0 3px rgba(255,255,255,.15),0 0 18px currentColor}
+.status{text-align:center;font-weight:700;margin:6px 0 4px;min-height:1.6em;letter-spacing:.04em}
+.status.mine{color:#fff} .status.wait{color:var(--muted);font-weight:500}
+.decl{min-height:2.6em;text-align:center;font-size:13.5px;color:#d7defc;margin:2px 0 8px;line-height:1.5}
+.decl .q{font-family:var(--serif);font-size:15px}
+.stage{width:max-content;max-width:100%;margin:0 auto}
+.drops{display:grid;grid-template-columns:repeat(6,var(--cell));gap:var(--gap);padding:0 11px;margin-bottom:4px}
+.drops button{height:30px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:15px;cursor:default;border-radius:8px;position:relative;opacity:.45}
+.drops button.on{cursor:pointer;opacity:1;color:#fff}
+.drops button.on:hover,.drops button.on:focus-visible{background:rgba(120,140,255,.28)}
+.drops button.on .mk{width:20px;height:20px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);opacity:0;transition:opacity .15s}
+.drops button.on:hover .mk{opacity:1}
+.drops button.on:hover .num{opacity:0}
+.drops .num{font-size:12px}
+.case{position:relative;padding:11px;border-radius:20px;
+  background:linear-gradient(155deg,rgba(215,225,255,.26),rgba(140,155,210,.10) 55%,rgba(210,220,255,.18));
+  border:1px solid rgba(225,232,255,.45);
+  box-shadow:inset 0 0 40px rgba(255,255,255,.07),inset 0 2px 0 rgba(255,255,255,.25),0 24px 60px rgba(0,0,14,.65)}
+.board{display:grid;grid-template-columns:repeat(6,var(--cell));grid-template-rows:repeat(6,var(--cell));gap:var(--gap);overflow:hidden;border-radius:10px}
+.slot{position:relative;border-radius:8px;background:rgba(5,9,40,.42);box-shadow:inset 0 0 0 1px rgba(200,215,255,.08)}
+.cube{position:absolute;inset:0;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(120% 120% at 30% 20%,#2b3ea6,var(--navy) 45%,var(--navy-d));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 -5px 8px rgba(0,0,30,.45),0 2px 4px rgba(0,0,0,.4)}
+.cube .mk{width:68%;height:68%;filter:drop-shadow(0 0 3px currentColor)}
+.cube.drop{animation:drop .6s cubic-bezier(.45,.05,.9,.55) both;z-index:3}
+@keyframes drop{0%{transform:translateY(calc(var(--fall,5)*-112% - 30%))}72%{transform:translateY(0)}84%{transform:translateY(-7%)}100%{transform:translateY(0)}}
+.cube.win{animation:pulse 1.1s ease-in-out infinite;box-shadow:inset 0 0 0 2px #fff,0 0 16px 3px rgba(255,255,255,.6)}
+@keyframes pulse{50%{filter:brightness(1.45)}}
+.case.small{padding:7px;border-radius:14px;--cell:clamp(26px,7.6vw,38px);--gap:3px;width:max-content;margin:8px auto 0}
+.case.small .cube .mk{width:70%;height:70%}
+
+/* hand */
+.hand{margin-top:16px}
+.hand h3{font-size:13px;margin:0 0 8px;color:var(--muted);font-weight:500;letter-spacing:.05em}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:0 0 8px;flex-wrap:wrap}
+.cubes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.cc{border:1px solid var(--line);border-radius:14px;padding:10px;background:rgba(10,16,60,.55)}
+.cc.dim{opacity:.5}
+.cc.out{opacity:.28}
+.cc .top{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;margin-bottom:8px}
+.cc .nm{font-size:12px;color:var(--muted);line-height:1.4}
+.cc .nm b{color:#fff;font-size:13px}
+.chips{display:grid;gap:6px}
+.chip{appearance:none;border:1px solid var(--line);background:rgba(25,38,120,.55);border-radius:10px;padding:7px 10px;color:var(--ink);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:10px;font:inherit;transition:background .15s,border-color .15s}
+.chip .mk{width:24px;height:24px}
+.chip .o .mk{width:17px;height:17px;opacity:.85}
+.chip .ar{color:var(--muted);font-size:12px}
+.chip:not([disabled]):hover{border-color:#b4c0ff}
+.chip.sel{background:rgba(110,130,255,.5);border-color:#fff;box-shadow:0 0 14px rgba(150,170,255,.55)}
+.chip[disabled]{cursor:not-allowed}
+.nets svg{display:block}
+.log{margin-top:18px;border-top:1px solid var(--line);padding-top:10px;max-height:190px;overflow:auto;font-size:12.5px;color:#c4cdf0;line-height:1.7}
+.log div{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.log .n{color:var(--muted);width:2.2em;text-align:right}
+.tools{display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+details.assist{margin-top:14px;border:1px dashed var(--line);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--muted)}
+details.assist summary{cursor:pointer}
+dialog{background:#0e1648;color:var(--ink);border:1px solid rgba(190,205,255,.35);border-radius:18px;padding:20px;max-width:min(520px,92vw);max-height:86vh;overflow:auto}
+dialog::backdrop{background:rgba(2,4,20,.7);backdrop-filter:blur(3px)}
+dialog h2{margin:0 0 8px;font-family:var(--serif);font-size:30px}
+dialog p,dialog li{font-size:14px;line-height:1.8;color:#d3dbff}
+dialog ul{padding-left:1.2em;margin:.4em 0}
+.res-title{font-family:var(--serif);font-size:42px;text-align:center;margin:0}
+.res-sub{text-align:center;color:var(--muted);margin:2px 0 12px;font-size:14px}
+.res-boards{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.res-boards figure{margin:0;text-align:center;font-size:12px;color:var(--muted)}
+.res-boards .case.small{--cell:clamp(24px,6.4vw,34px);margin-top:4px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0b1250;border:1px solid #8190e6;padding:10px 16px;border-radius:12px;z-index:50;font-size:14px}
+@media (prefers-reduced-motion:reduce){.cube.drop{animation:none}.cube.win{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<svg class="rings" viewBox="-500 -500 1000 1000" aria-hidden="true">
+  <g fill="none" stroke="#7f92e8" stroke-opacity=".16">
+    <circle r="120"/><circle r="200" stroke-dasharray="2 7"/><circle r="290"/><circle r="380" stroke-dasharray="1 5"/><circle r="480"/>
+    <g id="spokes"></g>
+  </g>
+</svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="marks"></defs></svg>
+
+<main>
+  <!-- タイトル -->
+  <section id="s-title">
+    <h1 class="logo">astrograph</h1>
+    <p class="sub">アストログラフ</p>
+    <div class="glyphs"><span class="c0" data-mk="2"></span><span class="c1" data-mk="0"></span><span class="c0" data-mk="1"></span></div>
+    <div class="card stack">
+      <button class="btn" id="b-online">オンライン対戦</button>
+      <button class="btn" id="b-cpu">CPUと対戦</button>
+      <button class="btn ghost" id="b-rules">ルールを見る</button>
+    </div>
+    <p class="hint" style="text-align:center">アクリルの箱に天体キューブを落とす、2人用の変則重力四目並べ。<br>自分側から見える面だけが頼り。相手の盤面は記憶と推理で。</p>
+  </section>
+
+  <!-- オンライン -->
+  <section id="s-online" hidden>
+    <h1 class="logo" style="font-size:40px">オンライン対戦</h1>
+    <div class="card">
+      <div class="tabs"><button class="btn sm ghost" id="t-host">部屋を作る</button><button class="btn sm ghost" id="t-join">部屋に入る</button></div>
+      <div id="p-host">
+        <div id="host-form"></div>
+        <div style="margin-top:14px"><button class="btn" id="b-create">部屋を作成</button></div>
+      </div>
+      <div id="p-host-wait" hidden>
+        <p class="hint" style="text-align:center">このコードを対戦相手に伝えてください</p>
+        <div class="code" id="room-code">-----</div>
+        <div class="link" id="room-link"></div>
+        <div class="row" style="justify-content:center;margin-top:12px"><button class="btn sm" id="b-copy">リンクをコピー</button><button class="btn sm ghost" id="b-cancel-host">やめる</button></div>
+        <p class="hint" style="text-align:center" id="wait-msg">相手の参加を待っています…</p>
+      </div>
+      <div id="p-join" hidden>
+        <label class="f" for="join-code">部屋コード</label>
+        <input class="txt" id="join-code" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="ABCDE">
+        <div style="margin-top:14px"><button class="btn" id="b-join">参加する</button></div>
+        <p class="hint">ルール設定は部屋を作った人が決めます。</p>
+      </div>
+      <div class="err" id="online-err"></div>
+    </div>
+    <button class="back" data-back>← タイトルに戻る</button>
+  </section>
+
+  <!-- CPU -->
+  <section id="s-cpu" hidden>
+    <h1 class="logo" style="font-size:40px">CPU対戦</h1>
+    <div class="card">
+      <div id="cpu-form"></div>
+      <div style="margin-top:14px"><button class="btn" id="b-cpu-start">対戦開始</button></div>
+    </div>
+    <button class="back" data-back>← タイトルに戻る</button>
+  </section>
+
+  <!-- ゲーム -->
+  <section id="s-game" hidden>
+    <div class="gbar">
+      <div class="who" id="who-me"></div>
+      <div class="turnbox" id="turnbox"></div>
+      <div class="who opp" id="who-opp"></div>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="decl" id="decl"></div>
+    <div class="stage">
+      <div class="drops" id="drops"></div>
+      <div class="case"><div class="board" id="board"></div></div>
+    </div>
+    <div class="hand" id="hand"></div>
+    <details class="assist" id="assist">
+      <summary>相手の盤面を表示（記憶の補助）</summary>
+      <p class="hint">あなたが入れたキューブの向きと、相手の宣言から組み立てた「相手側から見える盤面」です。</p>
+      <div class="case small"><div class="board" id="oppBoard"></div></div>
+    </details>
+    <div class="log" id="log"></div>
+    <div class="tools">
+      <button class="btn sm ghost" id="b-rules2">ルール</button>
+      <button class="btn sm ghost" id="b-resign">投了</button>
+      <button class="btn sm ghost" id="b-quit">やめる</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg-rules">
+  <h2>ルール</h2>
+  <ul>
+    <li>6列×6段の透明なアクリルケースに、天体キューブ（全36個）を上から1つずつ交互に落とします。</li>
+    <li>キューブは直方体で、向かい合う面に <b class="c0">銀</b>と<b class="c1">金</b>のマークが描かれています。銀プレイヤーには銀の面だけ、金プレイヤーには金の面だけが見えます。</li>
+    <li>手番では、キューブを選び、<b>自分の色のマークを自分側に向けて</b>投入します。向きによって、相手に見えるマーク（向かい側の面）が変わります。</li>
+    <li>投入したら「どのマークを正面に向けたか」を宣言します（自動で表示されます）。</li>
+    <li><b>縦・横・斜めに4個以上</b>、自分側から見て同じマークが並んだらその人の勝ち。</li>
+    <li>自分の入れたキューブが、<b>相手の側だけ</b>に4つ並ぶこともあります。その場合は相手の勝ちです。</li>
+    <li>同時に両者の盤面で成立した場合は、設定により「置いた側の勝ち」または「引き分け」。36個を置いて決着しなければ引き分けです。</li>
+  </ul>
+  <p><b>スタンダード</b>：銀は銀の面が揃った3種、金は金の面が揃った3種（各6個）から選んで投入。<br>
+  <b>エキスパート</b>：全6種の共通プールから自由に選んで投入。<br>
+  <b>カジュアル</b>：手番ごとにランダムな1個が引かれる。未使用の内訳は表示されません。</p>
+  <p>キーボード：<b>1〜6</b>で列に投入できます。</p>
+  <div class="row" style="justify-content:flex-end"><button class="btn sm" onclick="this.closest('dialog').close()">閉じる</button></div>
+</dialog>
+<dialog id="dlg-result"></dialog>
+
+<script>
+// ==== ENGINE START
+const SUN = 0, STAR = 1, MOON = 2;
+const MARK_JP = ['太陽', '星', '月'];
+const SILVER = 0, GOLD = 1;
+const COLOR_JP = ['銀', '金'];
+const N = 6; // 6列 x 6段
+
+// 天体キューブ6種。pairs = [銀プレイヤー側に見えるマーク, 金プレイヤー側に見えるマーク]（向かい合う面の組）
+// 並びは展開図の [横列の0番目⇔2番目, 1番目⇔3番目, 上⇔下]
+const TYPES = [
+  { id: 0, uniform: SILVER, mark: SUN,  pairs: [[0,1],[0,2],[0,0]] },
+  { id: 1, uniform: SILVER, mark: STAR, pairs: [[1,1],[1,2],[1,0]] },
+  { id: 2, uniform: SILVER, mark: MOON, pairs: [[2,1],[2,2],[2,0]] },
+  { id: 3, uniform: GOLD,   mark: SUN,  pairs: [[2,0],[1,0],[0,0]] },
+  { id: 4, uniform: GOLD,   mark: STAR, pairs: [[2,1],[1,1],[0,1]] },
+  { id: 5, uniform: GOLD,   mark: MOON, pairs: [[2,2],[1,2],[0,2]] },
+];
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function makeSeq(seed) {
+  const arr = [];
+  for (let t = 0; t < 6; t++) for (let i = 0; i < 6; i++) arr.push(t);
+  const r = rng(seed);
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// cfg: { reg:'standard'|'expert'|'casual', tie:'placer'|'draw', first:0|1, seed:number }
+function newGame(cfg) {
+  return {
+    cfg, turn: 0, cur: cfg.first,
+    counts: [6,6,6,6,6,6],
+    cols: Array.from({ length: N }, () => []),
+    seq: makeSeq(cfg.seed),
+    over: false, winner: null, reason: null,
+    lines: { 0: [], 1: [] },
+    history: [],
+  };
+}
+function cloneGame(s) {
+  return { ...s, counts: s.counts.slice(), cols: s.cols.map(c => c.slice()), history: [], lines: { 0: [], 1: [] } };
+}
+function availableTypes(s, p) {
+  let ts;
+  if (s.cfg.reg === 'casual') ts = [s.seq[s.turn]];
+  else if (s.cfg.reg === 'standard') ts = TYPES.filter(t => t.uniform === p).map(t => t.id);
+  else ts = [0,1,2,3,4,5];
+  return ts.filter(t => s.counts[t] > 0);
+}
+function isLegal(s, m) {
+  if (s.over || !m) return false;
+  if (!Number.isInteger(m.t) || !Number.isInteger(m.k) || !Number.isInteger(m.col)) return false;
+  if (m.k < 0 || m.k > 2 || m.col < 0 || m.col >= N) return false;
+  if (!availableTypes(s, s.cur).includes(m.t)) return false;
+  return s.cols[m.col].length < N;
+}
+function legalMoves(s, p = s.cur, anyType = false) {
+  const out = [];
+  const ts = anyType ? [0,1,2,3,4,5].filter(t => s.counts[t] > 0) : availableTypes(s, p);
+  for (const t of ts) for (let k = 0; k < 3; k++) for (let col = 0; col < N; col++)
+    if (s.cols[col].length < N) out.push({ t, k, col });
+  return out;
+}
+// view[r][c]: pからは見えるマーク(-1は空)。r=0が最下段。cは物理列(銀側から見て左から)
+function viewGrid(s, p) {
+  const g = [];
+  for (let r = 0; r < N; r++) {
+    g.push([]);
+    for (let c = 0; c < N; c++) {
+      const cell = s.cols[c][r];
+      g[r].push(cell ? TYPES[cell.t].pairs[cell.k][p] : -1);
+    }
+  }
+  return g;
+}
+const DIRS = [[0,1],[1,0],[1,1],[1,-1]];
+function findLines(g) {
+  const lines = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const m = g[r][c]; if (m < 0) continue;
+    for (const [dr, dc] of DIRS) {
+      const pr = r - dr, pc = c - dc;
+      if (pr >= 0 && pr < N && pc >= 0 && pc < N && g[pr][pc] === m) continue;
+      const cells = [[r, c]];
+      let rr = r + dr, cc = c + dc;
+      while (rr >= 0 && rr < N && cc >= 0 && cc < N && g[rr][cc] === m) { cells.push([rr, cc]); rr += dr; cc += dc; }
+      if (cells.length >= 4) lines.push({ mark: m, cells });
+    }
+  }
+  return lines;
+}
+function applyMove(s, m) {
+  const p = s.cur;
+  const row = s.cols[m.col].length;
+  s.cols[m.col].push({ t: m.t, k: m.k, p });
+  s.counts[m.t]--;
+  const pair = TYPES[m.t].pairs[m.k];
+  s.history.push({ p, t: m.t, k: m.k, col: m.col, row, own: pair[p], opp: pair[1 - p], turn: s.turn });
+  s.turn++;
+  const l0 = findLines(viewGrid(s, 0)), l1 = findLines(viewGrid(s, 1));
+  s.lines = { 0: l0, 1: l1 };
+  if (l0.length || l1.length) {
+    s.over = true;
+    if (l0.length && l1.length) s.winner = s.cfg.tie === 'draw' ? 'draw' : p;
+    else s.winner = l0.length ? 0 : 1;
+    s.reason = 'line';
+  } else if (s.turn >= N * N) {
+    s.over = true; s.winner = 'draw'; s.reason = 'full';
+  }
+  if (!s.over) s.cur = 1 - p;
+  return { row };
+}
+
+// ---- CPU ----
+const WINDOWS = (() => {
+  const w = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) for (const [dr, dc] of DIRS) {
+    const er = r + 3 * dr, ec = c + 3 * dc;
+    if (er < 0 || er >= N || ec < 0 || ec >= N) continue;
+    w.push([0,1,2,3].map(i => [r + i * dr, c + i * dc]));
+  }
+  return w;
+})();
+const WSCORE = [0, 1, 8, 60];
+function boardPotential(g) {
+  let sc = 0;
+  for (const win of WINDOWS) {
+    let mark = -1, cnt = 0, ok = true;
+    for (const [r, c] of win) {
+      const m = g[r][c];
+      if (m < 0) continue;
+      if (mark < 0) mark = m; else if (mark !== m) { ok = false; break; }
+      cnt++;
+    }
+    if (ok && cnt > 0) sc += WSCORE[cnt];
+  }
+  return sc;
+}
+function evalFor(s, p) {
+  return boardPotential(viewGrid(s, p)) - boardPotential(viewGrid(s, 1 - p));
+}
+function cpuChoose(s, p, level = 'normal', rand = Math.random) {
+  const moves = legalMoves(s, p);
+  if (!moves.length) return null;
+  const opp = 1 - p;
+  const scored = [];
+  for (const m of moves) {
+    const s2 = cloneGame(s); applyMove(s2, m);
+    let score;
+    if (s2.over) {
+      score = s2.winner === p ? 1e6 : s2.winner === 'draw' ? 0 : -1e6;
+    } else if (level === 'easy') {
+      score = evalFor(s2, p) * 0.2;
+    } else {
+      // 相手の最善応手を読む（カジュアルでは相手の引くキューブは不明なので全種を想定）
+      let worst = Infinity;
+      const reply = legalMoves(s2, opp, s.cfg.reg === 'casual');
+      for (const rm of reply) {
+        const s3 = cloneGame(s2); s3.cur = opp; applyMove(s3, rm);
+        let v;
+        if (s3.over) v = s3.winner === p ? 1e5 : s3.winner === 'draw' ? 0 : -1e5;
+        else v = evalFor(s3, p);
+        if (v < worst) worst = v;
+        if (worst <= -1e5) break;
+      }
+      score = worst === Infinity ? evalFor(s2, p) : worst;
+    }
+    scored.push({ m, score: score + rand() * 2 });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored[0].m;
+}
+// ==== ENGINE END
+
+
+// ================= UI =================
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const MARK_NAMES = ['sun', 'star', 'moon'];
+
+// ---- マークの描画定義 ----
+(function defs() {
+  let rays = '';
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    rays += `<line x1="${(6.6 * Math.cos(a)).toFixed(2)}" y1="${(6.6 * Math.sin(a)).toFixed(2)}" x2="${(10.8 * Math.cos(a)).toFixed(2)}" y2="${(10.8 * Math.sin(a)).toFixed(2)}"/>`;
+  }
+  const sun = `<symbol id="m-sun" viewBox="-12 -12 24 24"><circle r="4.4" fill="currentColor"/><g stroke="currentColor" stroke-width="1.9" stroke-linecap="round">${rays}</g></symbol>`;
+  let pts = [];
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? 4.5 : 11, a = -Math.PI / 2 + i * Math.PI / 5;
+    pts.push((r * Math.cos(a)).toFixed(2) + ',' + (r * Math.sin(a)).toFixed(2));
+  }
+  const star = `<symbol id="m-star" viewBox="-12 -12 24 24"><polygon points="${pts.join(' ')}" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/></symbol>`;
+  const moon = `<symbol id="m-moon" viewBox="-12 -12 24 24"><path d="M3.5 -10.5 A10.5 10.5 0 1 0 3.5 10.5 A8.2 8.2 0 1 1 3.5 -10.5 Z" fill="currentColor" stroke="currentColor" stroke-width="0.8" stroke-linejoin="round"/></symbol>`;
+  $('#marks').innerHTML = sun + star + moon;
+  let sp = '';
+  for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; sp += `<line x1="${Math.cos(a) * 120}" y1="${Math.sin(a) * 120}" x2="${Math.cos(a) * 480}" y2="${Math.sin(a) * 480}" stroke-opacity=".25"/>`; }
+  $('#spokes').innerHTML = sp;
+})();
+const mk = (m, cls = '') => `<svg class="mk ${cls}" viewBox="0 0 24 24" aria-label="${MARK_JP[m]}"><use href="#m-${MARK_NAMES[m]}"/></svg>`;
+$$('[data-mk]').forEach(e => { e.innerHTML = mk(+e.dataset.mk, 'glow').replace('class="mk', 'style="width:34px;height:34px" class="mk'); });
+
+// ---- 背景の星 ----
+(function sky() {
+  const cv = $('#sky'), cx = cv.getContext('2d');
+  function draw() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    cx.scale(dpr, dpr);
+    const r = rng(20261211);
+    const n = Math.floor(innerWidth * innerHeight / 5200);
+    for (let i = 0; i < n; i++) {
+      const x = r() * innerWidth, y = r() * innerHeight, s = r();
+      cx.globalAlpha = .25 + r() * .6;
+      cx.fillStyle = s > .93 ? '#ffe9ac' : s > .8 ? '#bcd0ff' : '#ffffff';
+      cx.beginPath(); cx.arc(x, y, s > .95 ? 1.5 : .4 + s * 1.0, 0, 7); cx.fill();
+    }
+  }
+  draw(); addEventListener('resize', () => { cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); draw(); });
+})();
+
+// ---- 展開図 ----
+function faces(t) {
+  const P = TYPES[t].pairs;
+  return { top: [0, P[2][0]], c0: [0, P[0][0]], c1: [0, P[1][0]], c2: [1, P[0][1]], c3: [1, P[1][1]], bottom: [1, P[2][1]] };
+}
+function netSvg(t, px = 17) {
+  const f = faces(t), pos = { top: [1, 0], c0: [0, 1], c1: [1, 1], c2: [2, 1], c3: [3, 1], bottom: [2, 2] };
+  let s = `<svg class="nets" width="${px * 4 + 2}" height="${px * 3 + 2}" viewBox="-1 -1 ${px * 4 + 2} ${px * 3 + 2}">`;
+  for (const k in pos) {
+    const [x, y] = pos[k], [col, m] = f[k];
+    s += `<g transform="translate(${x * px},${y * px})"><rect width="${px}" height="${px}" rx="2" fill="#16257a" stroke="rgba(210,220,255,.55)"/>`
+      + `<use href="#m-${MARK_NAMES[m]}" x="2.5" y="2.5" width="${px - 5}" height="${px - 5}" style="color:${col ? 'var(--gold)' : 'var(--silver)'}"/></g>`;
+  }
+  return s + '</svg>';
+}
+const typeName = t => `${COLOR_JP[TYPES[t].uniform]}の${MARK_JP[TYPES[t].mark]}`;
+
+// ---- アプリ状態 ----
+let G = null, me = 0, mode = null, level = 'normal', sel = null, anim = false, vsName = '相手', rematchFlags = { me: false, opp: false };
+let hostCfg = null, cpuTimer = null;
+
+function show(id) {
+  ['s-title', 's-online', 's-cpu', 's-game'].forEach(x => $('#' + x).hidden = x !== id);
+  scrollTo(0, 0);
+}
+function toast(msg, ms = 2400) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
+  setTimeout(() => t.remove(), ms);
+}
+
+// ---- 設定フォーム ----
+function seg(name, opts, val) {
+  return `<div class="seg">` + opts.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}"${v === val ? ' checked' : ''}><span>${l}</span></label>`).join('') + `</div>`;
+}
+function settingsHTML(p, withLevel) {
+  return `
+  <label class="f">レギュレーション</label>
+  ${seg(p + 'reg', [['standard', 'スタンダード'], ['expert', 'エキスパート'], ['casual', 'カジュアル']], 'standard')}
+  <p class="hint" id="${p}reghint"></p>
+  <label class="f">あなたの色</label>
+  ${seg(p + 'color', [['0', '銀'], ['1', '金'], ['r', 'ランダム']], 'r')}
+  <label class="f">先攻</label>
+  ${seg(p + 'first', [['me', 'あなた'], ['opp', '相手'], ['r', 'ランダム']], 'r')}
+  <label class="f">両者の盤面で同時に成立したとき</label>
+  ${seg(p + 'tie', [['placer', '置いた側の勝ち'], ['draw', '引き分け']], 'placer')}
+  ${withLevel ? `<label class="f">CPUの強さ</label>${seg(p + 'level', [['easy', 'やさしい'], ['normal', 'ふつう']], 'normal')}` : ''}`;
+}
+const REG_HINT = {
+  standard: '銀は銀の面が揃った3種、金は金の面が揃った3種（各6個）から選んで投入します。',
+  expert: '全6種を両者共通のプールから自由に選べます。残りの内訳は常に確認できます。',
+  casual: '手番ごとにランダムな1個が引かれます。未使用の内訳は表示されず、記憶と推測が頼りです。',
+};
+function wireHints(root, p) {
+  const upd = () => { $('#' + p + 'reghint', root).textContent = REG_HINT[$(`input[name="${p}reg"]:checked`, root).value]; };
+  root.addEventListener('change', upd); upd();
+}
+function readSettings(root, p) {
+  const v = n => $(`input[name="${p}${n}"]:checked`, root)?.value;
+  const color = v('color') === 'r' ? (Math.random() < .5 ? 0 : 1) : +v('color');
+  const meFirst = v('first') === 'r' ? Math.random() < .5 : v('first') === 'me';
+  return { reg: v('reg'), tie: v('tie'), color, meFirst, level: v('level') };
+}
+$('#host-form').innerHTML = settingsHTML('h_', false); wireHints($('#host-form'), 'h_');
+$('#cpu-form').innerHTML = settingsHTML('c_', true); wireHints($('#cpu-form'), 'c_');
+
+// ---- 画面遷移 ----
+$('#b-online').onclick = () => { show('s-online'); setTab('host'); const q = new URLSearchParams(location.search).get('room'); if (q) { setTab('join'); $('#join-code').value = q.toUpperCase(); } };
+$('#b-cpu').onclick = () => show('s-cpu');
+$('#b-rules').onclick = $('#b-rules2').onclick = () => $('#dlg-rules').showModal();
+$$('[data-back]').forEach(b => b.onclick = () => { Net.close(); show('s-title'); });
+function setTab(t) {
+  $('#p-host').hidden = t !== 'host' || !$('#p-host-wait').hidden; $('#p-join').hidden = t !== 'join';
+  if (t === 'join') $('#p-host-wait').hidden = true;
+  $('#t-host').style.borderColor = t === 'host' ? '#fff' : ''; $('#t-join').style.borderColor = t === 'join' ? '#fff' : '';
+  $('#online-err').textContent = '';
+}
+$('#t-host').onclick = () => { Net.close(); $('#p-host-wait').hidden = true; setTab('host'); };
+$('#t-join').onclick = () => { Net.close(); setTab('join'); };
+$('#join-code').addEventListener('input', e => e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
+if (new URLSearchParams(location.search).get('room')) setTimeout(() => $('#b-online').click(), 0);
+
+// ================= ネットワーク =================
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('load ' + src)); document.head.appendChild(s); });
+}
+async function loadPeerJS() {
+  if (window.Peer) return;
+  const urls = ['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
+  for (const u of urls) { try { await loadScript(u); if (window.Peer) return; } catch (e) { } }
+  throw new Error('PeerJSを読み込めませんでした。ネットワーク接続を確認してください。');
+}
+const LOCAL_NET = new URLSearchParams(location.search).get('net') === 'local'; // 同一ブラウザの2タブでの動作確認用
+const Net = {
+  peer: null, conn: null, bc: null, role: null, connected: false,
+  onopen() { }, ondata() { }, onclose() { }, onerror() { },
+  close() {
+    this.connected = false;
+    try { if (this.bc) this.bc.postMessage({ to: this.role === 'host' ? 'guest' : 'host', d: { t: '_bye' } }); } catch (e) { }
+    try { this.conn && this.conn.close(); } catch (e) { }
+    try { this.peer && this.peer.destroy(); } catch (e) { }
+    try { this.bc && this.bc.close(); } catch (e) { }
+    this.peer = this.conn = this.bc = this.role = null;
+  },
+  send(o) {
+    if (this.bc) this.bc.postMessage({ to: this.role === 'host' ? 'guest' : 'host', d: o });
+    else if (this.conn && this.conn.open) this.conn.send(o);
+  },
+  async host(code, ready) {
+    this.role = 'host';
+    if (LOCAL_NET) {
+      this.bc = new BroadcastChannel('astro-' + code);
+      this.bc.onmessage = e => {
+        if (e.data.to !== 'host') return; const d = e.data.d;
+        if (d.t === '_join') { if (this.connected) return; this.connected = true; this.bc.postMessage({ to: 'guest', d: { t: '_welcome' } }); this.onopen(); }
+        else if (d.t === '_bye') { this.connected = false; this.onclose(); }
+        else this.ondata(d);
+      };
+      ready(); return;
+    }
+    await loadPeerJS();
+    const peer = this.peer = new Peer('astrograph-' + code);
+    peer.on('open', () => ready());
+    peer.on('error', e => this.onerror(e.type === 'unavailable-id' ? 'retry' : '接続エラー: ' + e.type));
+    peer.on('connection', c => {
+      if (this.conn && this.conn.open) { c.on('open', () => c.close()); return; }
+      this.conn = c;
+      c.on('open', () => { this.connected = true; this.onopen(); });
+      c.on('data', d => this.ondata(d));
+      c.on('close', () => { this.connected = false; this.onclose(); });
+    });
+  },
+  async join(code) {
+    this.role = 'guest';
+    if (LOCAL_NET) {
+      this.bc = new BroadcastChannel('astro-' + code);
+      let ok = false;
+      this.bc.onmessage = e => {
+        if (e.data.to !== 'guest') return; const d = e.data.d;
+        if (d.t === '_welcome') { ok = true; this.connected = true; this.onopen(); }
+        else if (d.t === '_bye') { this.connected = false; this.onclose(); }
+        else this.ondata(d);
+      };
+      this.bc.postMessage({ to: 'host', d: { t: '_join' } });
+      setTimeout(() => { if (!ok) this.onerror('部屋が見つかりません。コードを確認してください。'); }, 1500);
+      return;
+    }
+    await loadPeerJS();
+    const peer = this.peer = new Peer();
+    peer.on('error', e => this.onerror(e.type === 'peer-unavailable' ? '部屋が見つかりません。コードを確認してください。' : '接続エラー: ' + e.type));
+    peer.on('open', () => {
+      const c = this.conn = peer.connect('astrograph-' + code, { reliable: true });
+      const to = setTimeout(() => { if (!this.connected) this.onerror('接続がタイムアウトしました。ネットワーク環境により直接接続できない場合があります。'); }, 15000);
+      c.on('open', () => { clearTimeout(to); this.connected = true; this.onopen(); });
+      c.on('data', d => this.ondata(d));
+      c.on('close', () => { this.connected = false; this.onclose(); });
+    });
+  },
+};
+addEventListener('beforeunload', () => Net.close());
+
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const genCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
+
+// ---- ホスト ----
+$('#b-create').onclick = async () => {
+  const err = $('#online-err'); err.textContent = '';
+  hostCfg = readSettings($('#host-form'), 'h_');
+  let tries = 0;
+  const start = async () => {
+    const code = genCode();
+    Net.onerror = m => { if (m === 'retry' && tries++ < 5) { Net.close(); start(); } else { err.textContent = m === 'retry' ? '部屋コードを確保できませんでした' : m; $('#p-host-wait').hidden = true; setTab('host'); } };
+    Net.onopen = () => { $('#wait-msg').textContent = '相手が参加しました！'; hostStartGame(true); };
+    Net.onclose = onOpponentLeft;
+    Net.ondata = onNetData;
+    try {
+      await Net.host(code, () => {
+        $('#room-code').textContent = code;
+        const base = location.protocol === 'file:' ? '' : location.href.split('#')[0].split('?')[0];
+        $('#room-link').textContent = base ? `${base}?room=${code}${LOCAL_NET ? '&net=local' : ''}` : '（ファイルを直接開いているためリンクは使えません。コードを伝えてください）';
+        $('#p-host').hidden = true; $('#p-host-wait').hidden = false; $('#wait-msg').textContent = '相手の参加を待っています…';
+      });
+    } catch (e) { err.textContent = e.message; }
+  };
+  start();
+};
+$('#b-copy').onclick = async () => {
+  const txt = $('#room-link').textContent.startsWith('http') ? $('#room-link').textContent : $('#room-code').textContent;
+  try { await navigator.clipboard.writeText(txt); toast('コピーしました'); } catch (e) { toast(txt); }
+};
+$('#b-cancel-host').onclick = () => { Net.close(); $('#p-host-wait').hidden = true; setTab('host'); };
+
+function hostStartGame(first) {
+  // first=true:新規 / false:再戦（色を入れ替える）
+  const c = hostCfg;
+  if (!first) c.color = 1 - c.color;
+  const firstPlayer = first ? (c.meFirst ? c.color : 1 - c.color) : (Math.random() < .5 ? 0 : 1);
+  const cfg = { reg: c.reg, tie: c.tie, first: firstPlayer, seed: (Math.random() * 2 ** 32) >>> 0 };
+  Net.send({ t: 'start', cfg, hostColor: c.color });
+  beginGame(cfg, c.color, 'online');
+}
+// ---- ゲスト ----
+$('#b-join').onclick = async () => {
+  const code = $('#join-code').value.trim().toUpperCase(), err = $('#online-err'); err.textContent = '';
+  if (code.length !== 5) { err.textContent = '5文字のコードを入力してください'; return; }
+  Net.close();
+  Net.onopen = () => { err.textContent = ''; toast('接続しました。ホストの開始を待っています…'); };
+  Net.onclose = onOpponentLeft; Net.ondata = onNetData;
+  Net.onerror = m => { err.textContent = m; };
+  try { await Net.join(code); } catch (e) { err.textContent = e.message; }
+};
+
+function onNetData(d) {
+  if (!d || !d.t) return;
+  if (d.t === 'start') { beginGame(d.cfg, 1 - d.hostColor, 'online'); }
+  else if (d.t === 'move') {
+    if (!G || G.over || G.cur === me) return;
+    if (!isLegal(G, d.m) || d.n !== G.turn) { toast('同期エラー：不正な手を受信しました'); return; }
+    playMove(d.m);
+  }
+  else if (d.t === 'resign') { if (G && !G.over) endByResign(1 - me); }
+  else if (d.t === 'rematch') { rematchFlags.opp = true; updateRematch(); if (Net.role === 'host' && rematchFlags.me) hostStartGame(false); }
+}
+function onOpponentLeft() {
+  if (mode !== 'online') return;
+  if (G && !G.over) { toast('相手との接続が切れました'); G.over = true; G.winner = null; G.reason = 'left'; renderAll(); showResult(); }
+  else { const b = $('#b-rematch'); if (b) { b.disabled = true; b.textContent = '相手が退出しました'; } }
+}
+
+// ---- CPU ----
+$('#b-cpu-start').onclick = () => {
+  Net.close();
+  const c = readSettings($('#cpu-form'), 'c_');
+  level = c.level;
+  const cfg = { reg: c.reg, tie: c.tie, first: c.meFirst ? c.color : 1 - c.color, seed: (Math.random() * 2 ** 32) >>> 0 };
+  beginGame(cfg, c.color, 'cpu');
+};
+
+// ================= ゲーム進行 =================
+function beginGame(cfg, myColor, m) {
+  clearTimeout(cpuTimer);
+  $('#dlg-result').open && $('#dlg-result').close();
+  G = newGame(cfg); me = myColor; mode = m; sel = null; anim = false;
+  rematchFlags = { me: false, opp: false };
+  vsName = m === 'cpu' ? 'CPU' : '相手';
+  $('#log').innerHTML = ''; $('#decl').innerHTML = '';
+  show('s-game');
+  renderAll();
+  maybeCpu();
+}
+const canAct = () => G && !G.over && G.cur === me && !anim;
+
+function playMove(m) {
+  const p = G.cur;
+  const wasFirst = G.turn === 0;
+  applyMove(G, m);
+  const h = G.history[G.history.length - 1];
+  anim = true; setTimeout(() => { anim = false; renderHand(); renderDrops(); if (G.over) showResult(); else maybeCpu(); }, 650);
+  addLog(h);
+  $('#decl').innerHTML = `<span class="c${p}">${COLOR_JP[p]}${p === me ? '（あなた）' : ''}</span>：<span class="q">「${MARK_JP[h.own]}マークを正面に向けて天体キューブを入れました。」</span>`;
+  sel = null;
+  renderAll(h);
+}
+function endByResign(winner) {
+  G.over = true; G.winner = winner; G.reason = 'resign'; renderAll(); showResult();
+}
+function doMove(col) {
+  if (!canAct() || !sel) return;
+  const m = { t: sel.t, k: sel.k, col };
+  if (!isLegal(G, m)) return;
+  const n = G.turn;
+  if (mode === 'online') Net.send({ t: 'move', m, n });
+  playMove(m);
+}
+function maybeCpu() {
+  clearTimeout(cpuTimer);
+  if (mode !== 'cpu' || !G || G.over || G.cur === me) return;
+  cpuTimer = setTimeout(() => {
+    if (!G || G.over || G.cur === me || anim) return maybeCpu();
+    const m = cpuChoose(G, G.cur, level);
+    if (m) playMove(m);
+  }, 900);
+}
+
+// ================= 描画 =================
+function renderAll(lastH) {
+  renderBar(); renderBoard($('#board'), me, lastH); renderBoard($('#oppBoard'), 1 - me);
+  renderDrops(); renderHand();
+}
+function renderBar() {
+  const w = (p, who) => `<div class="badge c${p}">${mk(0).replace('class="mk', 'style="width:18px;height:18px" class="mk')}</div><div>${who}<small>${COLOR_JP[p]}プレイヤー</small></div>`;
+  $('#who-me').className = 'who c' + me + (G.cur === me && !G.over ? ' active' : '');
+  $('#who-me').innerHTML = w(me, 'あなた');
+  $('#who-opp').className = 'who opp c' + (1 - me) + (G.cur !== me && !G.over ? ' active' : '');
+  $('#who-opp').innerHTML = w(1 - me, vsName).replace('<div class="badge', '<div class="badge" style="order:2"').replace(/<div>(?!<)/, '<div>');
+  const regs = { standard: 'スタンダード', expert: 'エキスパート', casual: 'カジュアル' };
+  $('#turnbox').innerHTML = `<b>${Math.min(G.turn + 1, 36)} / 36</b>${regs[G.cfg.reg]}`;
+  const st = $('#status');
+  if (G.over) { st.className = 'status'; st.textContent = G.reason === 'left' ? '対戦が終了しました' : '対局終了'; }
+  else if (G.cur === me) { st.className = 'status mine'; st.textContent = sel ? '投入する列を選んでください（1〜6キーも可）' : (G.cfg.reg === 'casual' ? '向きを選んでください' : 'キューブと向きを選んでください'); }
+  else { st.className = 'status wait'; st.textContent = `${vsName}の番です…`; }
+}
+function renderBoard(el, viewP, lastH) {
+  const mirror = viewP === 1, g = viewGrid(G, viewP);
+  const winCells = new Set();
+  if (G.over) for (const L of G.lines[viewP]) for (const [r, c] of L.cells) winCells.add(r * 10 + c);
+  let html = '';
+  for (let i = 0; i < N; i++) for (let dc = 0; dc < N; dc++) {
+    const r = N - 1 - i, c = mirror ? N - 1 - dc : dc, m = g[r][c];
+    let inner = '';
+    if (m >= 0) {
+      const cell = G.cols[c][r];
+      const isLast = lastH && lastH.col === c && lastH.row === r;
+      const color = viewP;
+      inner = `<div class="cube${isLast ? ' drop' : ''}${winCells.has(r * 10 + c) ? ' win' : ''} c${color}"${isLast ? ` style="--fall:${N - 1 - r + .3}"` : ''}>${mk(m)}</div>`;
+    }
+    html += `<div class="slot">${inner}</div>`;
+  }
+  el.innerHTML = html;
+}
+function dispCol(c) { return me === 1 ? N - 1 - c : c; }
+function renderDrops() {
+  const el = $('#drops'); let h = '';
+  const ownMark = sel ? TYPES[sel.t].pairs[sel.k][me] : null;
+  for (let dc = 0; dc < N; dc++) {
+    const c = me === 1 ? N - 1 - dc : dc;
+    const on = canAct() && sel && G.cols[c].length < N;
+    h += `<button class="${on ? 'on' : ''}" data-c="${c}" ${on ? '' : 'disabled'} aria-label="${dc + 1}列目に入れる"><span class="num">${on ? '▼' : '▽'}</span>${on ? mk(ownMark, 'c' + me) : ''}</button>`;
+  }
+  el.innerHTML = h;
+  $$('button.on', el).forEach(b => b.onclick = () => doMove(+b.dataset.c));
+}
+function renderHand() {
+  const el = $('#hand');
+  if (G.over) { el.innerHTML = ''; return; }
+  const reg = G.cfg.reg;
+  let types;
+  if (reg === 'casual') types = [G.seq[G.turn]];
+  else if (reg === 'standard') types = TYPES.filter(t => t.uniform === me).map(t => t.id);
+  else types = [0, 1, 2, 3, 4, 5];
+  const mine = G.cur === me && !anim;
+  const title = reg === 'casual'
+    ? (G.cur === me ? 'あなたが引いたキューブ' : `${vsName}が引いたキューブ（見せられています）`)
+    : reg === 'standard' ? 'あなたのキューブ' : '共通プール';
+  let h = `<h3>${title}</h3><div class="legend"><span>各ボタン：<b class="c${me}">あなたに見える面</b> ▸ <b class="c${1 - me}">相手に見える面</b></span></div><div class="cubes">`;
+  for (const t of types) {
+    const left = G.counts[t];
+    const showCount = reg !== 'casual';
+    const cls = !mine ? ' dim' : '';
+    h += `<div class="cc${cls}${left === 0 ? ' out' : ''}"><div class="top"><div class="nm"><b>${typeName(t)}</b>${showCount ? `<br>残り ${left}個` : ''}</div>${netSvg(t)}</div><div class="chips">`;
+    for (let k = 0; k < 3 && !(reg === 'casual' && G.cur !== me); k++) {
+      const pr = TYPES[t].pairs[k];
+      const on = sel && sel.t === t && sel.k === k;
+      h += `<button class="chip${on ? ' sel' : ''}" data-t="${t}" data-k="${k}" ${mine && left > 0 ? '' : 'disabled'} title="あなた：${MARK_JP[pr[me]]} / 相手：${MARK_JP[pr[1 - me]]}">`
+        + `<span class="o">${mk(pr[me], 'c' + me)}</span><span class="ar">▸</span><span class="o">${mk(pr[1 - me], 'c' + (1 - me))}</span></button>`;
+    }
+    h += '</div></div>';
+  }
+  el.innerHTML = h + '</div>';
+  $$('.chip', el).forEach(b => b.onclick = () => { sel = { t: +b.dataset.t, k: +b.dataset.k }; renderHand(); renderDrops(); renderBar(); });
+}
+function addLog(h) {
+  const l = $('#log'), d = document.createElement('div');
+  const colTxt = `左から${dispCol(h.col) + 1}列目`;
+  d.innerHTML = `<span class="n">${h.turn + 1}</span><span class="c${h.p}">${COLOR_JP[h.p]}${h.p === me ? '(あなた)' : ''}</span>${typeName(h.t)}キューブ／${MARK_JP[h.own]}を正面に／${colTxt}`;
+  l.prepend(d);
+}
+addEventListener('keydown', e => {
+  if (!G || $('#s-game').hidden || e.target.matches('input')) return;
+  if (/^[1-6]$/.test(e.key) && canAct() && sel) { doMove(me === 1 ? N - +e.key : +e.key - 1); }
+});
+
+// ---- 結果 ----
+function showResult() {
+  const dlg = $('#dlg-result');
+  let title, sub = '';
+  const nm = p => `${COLOR_JP[p]}の盤面`;
+  if (G.reason === 'left') { title = '対戦終了'; sub = '相手が退出しました'; }
+  else if (G.winner === 'draw') { title = '引き分け'; sub = G.reason === 'full' ? '36個すべてを置いても決着しませんでした' : '両者の盤面で同時に成立しました'; }
+  else {
+    const w = G.winner;
+    title = w === me ? '勝利！' : '敗北…';
+    if (G.reason === 'resign') sub = w === me ? `${vsName}が投了しました` : '投了しました';
+    else {
+      const L = G.lines[w][0];
+      sub = `${nm(w)}に${MARK_JP[L.mark]}が${L.cells.length}つ並びました` + (G.lines[1 - w].length === 0 && G.history.length && G.history[G.history.length - 1].p !== w ? '（相手の置いたキューブで成立）' : '');
+    }
+  }
+  const board = p => { const d = document.createElement('div'); d.className = 'case small'; d.innerHTML = '<div class="board"></div>'; renderBoard(d.firstChild, p); return d.outerHTML; };
+  dlg.innerHTML = `<h2 class="res-title">${title}</h2><p class="res-sub">${sub}</p>
+    <div class="res-boards"><figure>${board(0)}<figcaption class="c0">銀プレイヤー側の盤面</figcaption></figure><figure>${board(1)}<figcaption class="c1">金プレイヤー側の盤面</figcaption></figure></div>
+    <div class="stack" style="margin-top:16px"><button class="btn" id="b-rematch">もう一度（色を入れ替え）</button><button class="btn ghost" id="b-toTitle">タイトルへ</button></div>`;
+  $('#b-rematch', dlg).onclick = onRematch;
+  $('#b-toTitle', dlg).onclick = () => { dlg.close(); quit(); };
+  if (!dlg.open) dlg.showModal();
+  if (mode === 'online' && !Net.connected) { const b = $('#b-rematch', dlg); b.disabled = true; b.textContent = '相手が退出しました'; }
+}
+function onRematch() {
+  if (mode === 'cpu') {
+    const dlg = $('#dlg-result'); dlg.close();
+    const cfg = { ...G.cfg, first: Math.random() < .5 ? 0 : 1, seed: (Math.random() * 2 ** 32) >>> 0 };
+    beginGame(cfg, 1 - me, 'cpu'); return;
+  }
+  rematchFlags.me = true; Net.send({ t: 'rematch' }); updateRematch();
+  if (Net.role === 'host' && rematchFlags.opp) hostStartGame(false);
+}
+function updateRematch() {
+  const b = $('#b-rematch'); if (!b) return;
+  if (rematchFlags.me && !rematchFlags.opp) { b.disabled = true; b.textContent = '相手の返事を待っています…'; }
+  else if (rematchFlags.opp && !rematchFlags.me) b.textContent = '相手が再戦を希望しています → 受ける';
+}
+function quit() {
+  clearTimeout(cpuTimer); Net.close(); G = null; mode = null; show('s-title');
+}
+$('#b-quit').onclick = () => { if (!G || G.over || confirm('対局をやめてタイトルに戻りますか？')) quit(); };
+$('#b-resign').onclick = () => {
+  if (!G || G.over) return;
+  if (!confirm('投了しますか？')) return;
+  if (mode === 'online') Net.send({ t: 'resign' });
+  endByResign(1 - me);
+};
+</script>
+</body>
+</html>
