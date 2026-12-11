@@ -215,12 +215,6 @@ dialog ul{padding-left:1.2em;margin:.4em 0}
       <div class="case"><div class="board" id="board"></div></div>
     </div>
     <div class="hand" id="hand"></div>
-    <details class="assist" id="assist">
-      <summary>相手の盤面を表示（記憶の補助）</summary>
-      <p class="hint">あなたが入れたキューブの向きと、相手の宣言から組み立てた「相手側から見える盤面」です。</p>
-      <div class="case small"><div class="board" id="oppBoard"></div></div>
-    </details>
-    <div class="log" id="log"></div>
     <div class="tools">
       <button class="btn sm ghost" id="b-rules2">ルール</button>
       <button class="btn sm ghost" id="b-resign">投了</button>
@@ -726,7 +720,7 @@ function beginGame(cfg, myColor, m) {
   G = newGame(cfg); me = myColor; mode = m; sel = null; anim = false;
   rematchFlags = { me: false, opp: false };
   vsName = m === 'cpu' ? 'CPU' : '相手';
-  $('#log').innerHTML = ''; $('#decl').innerHTML = '';
+  $('#decl').innerHTML = '';
   show('s-game');
   renderAll();
   maybeCpu();
@@ -739,7 +733,6 @@ function playMove(m) {
   applyMove(G, m);
   const h = G.history[G.history.length - 1];
   anim = true; setTimeout(() => { anim = false; renderHand(); renderDrops(); if (G.over) showResult(); else maybeCpu(); }, 650);
-  addLog(h);
   $('#decl').innerHTML = `<span class="c${p}">${COLOR_JP[p]}${p === me ? '（あなた）' : ''}</span>：<span class="q">「${MARK_JP[h.own]}マークを正面に向けて天体キューブを入れました。」</span>`;
   sel = null;
   renderAll(h);
@@ -767,7 +760,7 @@ function maybeCpu() {
 
 // ================= 描画 =================
 function renderAll(lastH) {
-  renderBar(); renderBoard($('#board'), me, lastH); renderBoard($('#oppBoard'), 1 - me);
+  renderBar(); renderBoard($('#board'), me, lastH); 
   renderDrops(); renderHand();
 }
 function renderBar() {
@@ -841,12 +834,6 @@ function renderHand() {
   }
   el.innerHTML = h + '</div>';
   $$('.chip', el).forEach(b => b.onclick = () => { sel = { t: +b.dataset.t, k: +b.dataset.k }; renderHand(); renderDrops(); renderBar(); });
-}
-function addLog(h) {
-  const l = $('#log'), d = document.createElement('div');
-  const colTxt = `左から${dispCol(h.col) + 1}列目`;
-  d.innerHTML = `<span class="n">${h.turn + 1}</span><span class="c${h.p}">${COLOR_JP[h.p]}${h.p === me ? '(あなた)' : ''}</span>${typeName(h.t)}キューブ／${MARK_JP[h.own]}を正面に／${colTxt}`;
-  l.prepend(d);
 }
 addEventListener('keydown', e => {
   if (!G || $('#s-game').hidden || e.target.matches('input')) return;
